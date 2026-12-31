@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08131f">
+<title>جزيرة المرجان — حرب الغزاة</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#07121d; --bg2:#0c1e2f; --panel:#102436; --panel2:#16324a; --line:#20405c;
+  --gold:#f7b93e; --gold2:#ffd479; --teal:#2fd3a5; --red:#ef4d5a; --blue:#4aa8ff;
+  --txt:#eaf3fb; --dim:#8fa8bf; --ok:#3ddc97;
+}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:radial-gradient(120% 80% at 50% 0%,#123049 0%,#07121d 60%,#050d15 100%);
+  color:var(--txt);font-family:"Segoe UI",system-ui,-apple-system,"Noto Kufi Arabic",Tahoma,sans-serif;
+  overflow:hidden;user-select:none;
+}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+
+/* ---------- HUD ---------- */
+.hud{background:linear-gradient(180deg,rgba(16,36,54,.96),rgba(9,23,36,.92));border-bottom:1px solid var(--line);
+  padding:6px 8px 7px;backdrop-filter:blur(6px);z-index:6}
+.hud-top{display:flex;align-items:center;gap:6px}
+.icon{width:34px;height:30px;border-radius:9px;background:#13293d;border:1px solid var(--line);color:var(--txt);
+  font-size:14px;display:grid;place-items:center;padding:0;cursor:pointer}
+.icon:active{transform:scale(.94)}
+.icon.on{background:#1d3f5c;border-color:var(--teal);color:var(--teal)}
+.wave-badge{flex:1;display:flex;align-items:center;gap:5px;justify-content:center;font-size:11.5px;
+  background:#13293d;border:1px solid var(--line);border-radius:9px;height:30px;padding:0 6px;overflow:hidden;white-space:nowrap}
+.wave-badge b{color:var(--gold2);font-weight:700}
+.wave-badge .dot{width:5px;height:5px;border-radius:50%;background:var(--teal);box-shadow:0 0 6px var(--teal);flex:0 0 auto}
+#threatName{color:#ffd8a8}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:13px;background:#13293d;border:1px solid var(--line);
+  border-radius:9px;height:30px;display:grid;place-items:center;min-width:58px;color:var(--gold2)}
+.timer.hot{color:#fff;background:#5d1d24;border-color:#a02c37;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+.res-row{display:grid;grid-template-columns:1.75fr 1fr 1fr .92fr .92fr;gap:5px;margin-top:6px}
+.res{background:#0e2234;border:1px solid var(--line);border-radius:8px;padding:3px 2px;text-align:center;line-height:1.15}
+.res .v{font-size:11px;font-weight:700;display:block;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.2px}
+.res .k{font-size:9px;color:var(--dim)}
+.res.gold .v{color:var(--gold2);font-size:11.5px} .res.ppl .v{color:#9fd0ff} .res.hap .v{color:var(--teal)}
+.res.pow .v{color:#ffe066} .res.def .v{color:#ff9d7a}
+
+/* ---------- SCENE ---------- */
+#sceneWrap{position:relative;flex:0 0 40vh;min-height:230px;overflow:hidden;background:#0a1b2a}
+#scene{width:100%;height:100%;display:block}
+#sceneWrap::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;
+  box-shadow:inset 0 0 60px 14px rgba(220,40,50,.55);background:radial-gradient(120% 90% at 50% 60%,transparent 45%,rgba(160,20,30,.35) 100%)}
+body.attacking #sceneWrap::after{opacity:1;animation:alert 1.4s infinite}
+@keyframes alert{50%{opacity:.45}}
+body.attacking #scene{animation:shake .5s infinite}
+@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(1.2px,-1px)}75%{transform:translate(-1.2px,1px)}}
+.tracer{stroke:#ffd479;stroke-width:1.8;stroke-linecap:round;animation:trac .5s ease-out forwards}
+@keyframes trac{from{opacity:.95;stroke-width:2.6}to{opacity:0;stroke-width:1}}
+.rain{opacity:0;transition:opacity .6s}
+body.storming .rain{opacity:1}
+.ship{opacity:0;transform:translateX(0);transition:opacity .5s}
+body.attacking .ship{opacity:1;animation:sail 5s ease-out forwards}
+body.attacking .ship.s2{animation-delay:.5s}
+body.attacking .ship.s3{animation-delay:1s}
+@keyframes sail{from{transform:translateX(-150px)}to{transform:translateX(120px)}}
+.boom{opacity:0}
+body.attacking .boom{animation:boom 1.4s infinite}
+body.attacking .boom.b2{animation-delay:.7s}
+@keyframes boom{0%{opacity:0;transform:scale(.4)}30%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.5)}}
+.smoke{opacity:0;transition:opacity .4s}
+.bld.dmg .smoke{opacity:.85;animation:smoke 2.6s infinite}
+@keyframes smoke{0%{transform:translateY(0) scale(.7);opacity:.8}100%{transform:translateY(-26px) scale(1.5);opacity:0}}
+.bld{transition:opacity .4s}
+.bld.dead{opacity:.35}
+.scene-tag{position:absolute;top:6px;right:8px;font-size:10px;background:rgba(6,16,26,.72);border:1px solid var(--line);
+  border-radius:7px;padding:3px 7px;color:var(--dim);backdrop-filter:blur(4px)}
+.floater{position:absolute;font-weight:800;font-size:13px;pointer-events:none;animation:floatUp 1.5s ease-out forwards;
+  text-shadow:0 2px 6px rgba(0,0,0,.7);z-index:5}
+@keyframes floatUp{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
+
+/* ---------- ACTION BAR ---------- */
+.actionbar{display:flex;gap:7px;padding:7px 8px;background:#0a1927;border-bottom:1px solid var(--line);align-items:stretch}
+#btnStart{flex:0 0 auto;background:linear-gradient(180deg,var(--gold2),#e09a1d);color:#22160a;border:0;border-radius:11px;
+  font-weight:800;font-size:13px;padding:9px 12px;box-shadow:0 4px 0 #8d5c05,0 6px 16px rgba(247,185,62,.35);cursor:pointer}
+#btnStart:active{transform:translateY(2px);box-shadow:0 2px 0 #8d5c05}
+#btnStart:disabled{background:#22384c;color:#6d8399;box-shadow:none}
+#btnBoost{flex:0 0 auto;background:#1b3d57;color:#bde6ff;border:1px solid #2c6c94;border-radius:11px;font-size:11px;
+  font-weight:700;padding:0 9px;cursor:pointer}
+#btnBoost:disabled{opacity:.4}
+.threat-info{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
+.threat-info .t{font-size:11.5px;font-weight:700;color:#ffd8a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.threat-info .s{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- PANEL ---------- */
+#panel{flex:1;overflow-y:auto;padding:8px 8px 12px;-webkit-overflow-scrolling:touch}
+.sec-title{font-size:11px;color:var(--dim);margin:2px 0 6px;display:flex;justify-content:space-between;align-items:center}
+.sec-title b{color:var(--txt);font-size:12px}
+.blist{display:flex;flex-direction:column;gap:6px}
+.brow{background:linear-gradient(180deg,var(--panel),#0c1c2b);border:1px solid var(--line);border-radius:11px;
+  padding:7px 8px;display:flex;gap:8px;align-items:center}
+.brow.dead{border-color:#5d1d24;background:linear-gradient(180deg,#1e1319,#140d11)}
+.bico{width:30px;height:30px;border-radius:8px;background:#173350;display:grid;place-items:center;font-size:15px;flex:0 0 auto}
+.bmain{flex:1;min-width:0}
+.bline{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.bname{font-size:11.5px;font-weight:700}
+.blvl{font-size:9px;background:#1d4062;color:#9fd0ff;border-radius:6px;padding:1px 5px}
+.hp{height:5px;border-radius:4px;background:#0a1a28;margin-top:4px;overflow:hidden;border:1px solid #17304a}
+.hp i{display:block;height:100%;background:linear-gradient(90deg,#2fd3a5,#7ef0c6);transition:width .3s}
+.hp i.mid{background:linear-gradient(90deg,#f7b93e,#ffd479)}
+.hp i.low{background:linear-gradient(90deg,#ef4d5a,#ff8a92)}
+.bact{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
+.mini{border:1px solid #2c6c94;background:#173350;color:#cfeaff;border-radius:8px;font-size:10px;padding:4px 7px;
+  font-weight:700;cursor:pointer;white-space:nowrap}
+.mini.up{border-color:#8d5c05;background:#3d2a08;color:var(--gold2)}
+.mini:disabled{opacity:.35;cursor:not-allowed}
+.mini:active{transform:scale(.96)}
+
+/* ---------- BOTTOM NAV ---------- */
+.bottom{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:6px 8px 10px;background:#081624;border-top:1px solid var(--line)}
+.pill{background:#0e2234;border:1px solid var(--line);border-radius:9px;padding:5px 4px;font-size:9.5px;color:var(--dim);
+  display:flex;align-items:center;justify-content:center;gap:4px;text-align:center}
+.pill b{color:var(--txt);font-size:10px}
+.pill i{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok);flex:0 0 auto}
+.pill.warn i{background:var(--gold);box-shadow:0 0 6px var(--gold)}
+.pill.bad i{background:var(--red);box-shadow:0 0 6px var(--red)}
+
+/* ---------- OVERLAYS ---------- */
+.overlay{position:fixed;inset:0;background:rgba(4,10,17,.86);backdrop-filter:blur(7px);display:none;
+  place-items:center;padding:18px;z-index:50}
+.overlay.show{display:grid}
+.card{background:linear-gradient(180deg,#14304a,#0b1b29);border:1px solid #27506f;border-radius:18px;padding:18px;
+  max-width:360px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.card h1{font-size:19px;margin:6px 0 4px}
+.card h2{font-size:17px;margin:4px 0 8px}
+.card p{font-size:12px;color:var(--dim);line-height:1.7;margin:6px 0}
+.card .big{font-size:30px;margin:4px 0}
+.card ul{text-align:right;font-size:11.5px;color:#c3d6e6;line-height:1.9;padding-inline-start:18px;margin:8px 0}
+.btn{width:100%;border:0;border-radius:12px;padding:12px;font-size:14px;font-weight:800;cursor:pointer;margin-top:8px;
+  background:linear-gradient(180deg,var(--gold2),#e09a1d);color:#22160a;box-shadow:0 4px 0 #8d5c05}
+.btn.alt{background:#1b3d57;color:#cfeaff;box-shadow:0 4px 0 #0e2a3d;border:1px solid #2c6c94}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.stat{background:#0c1e2f;border:1px solid var(--line);border-radius:10px;padding:7px;font-size:11px;color:var(--dim)}
+.stat b{display:block;font-size:14px;color:var(--txt);margin-top:2px}
+</style>
+</head>
+<body class="">
+<style>
+@keyframes waveA{from{transform:translateX(0)}to{transform:translateX(-80px)}}
+@keyframes waveB{from{transform:translateX(0)}to{transform:translateX(-120px)}}
+.wA{animation:waveA 7s linear infinite}
+.wB{animation:waveB 11s linear infinite}
+@keyframes beam{0%,100%{opacity:.10}50%{opacity:.30}}
+@keyframes flick{0%,100%{opacity:.85}50%{opacity:.45}}
+@keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+</style>
+<div id="app">
+  <header class="hud">
+    <div class="hud-top">
+      <button class="icon" id="btnMenu" aria-label="قائمة">☰</button>
+      <div class="wave-badge"><b id="waveNum">الموجة ١</b><span class="dot"></span><span id="threatName">غارة قراصنة</span></div>
+      <button class="icon" id="btnSpeed">١×</button>
+      <div class="timer" id="timer">٠:٤٠</div>
+      <button class="icon" id="btnSos" aria-label="حالة الجزيرة">SOS</button>
+    </div>
+    <div class="res-row">
+      <div class="res gold"><span class="v" id="rGold">٣٬٠٠٠</span><span class="k">💰 ذهب</span></div>
+      <div class="res ppl"><span class="v" id="rPpl">١٢/١٢</span><span class="k">👥 سكان</span></div>
+      <div class="res hap"><span class="v" id="rHap">٨٠٪</span><span class="k">😊 سعادة</span></div>
+      <div class="res pow"><span class="v" id="rPow">٨/٨</span><span class="k">⚡ طاقة</span></div>
+      <div class="res def"><span class="v" id="rDef">٥٤</span><span class="k">🛡 دفاع</span></div>
+    </div>
+  </header>
+
+  <div id="sceneWrap">
+    <div class="scene-tag" id="sceneTag">الجزيرة آمنة</div>
+    <svg id="scene" viewBox="0 0 400 330" preserveAspectRatio="xMidYMax slice">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#08182b"/><stop offset="55%" stop-color="#1b3d5c"/><stop offset="100%" stop-color="#3f6d8c"/>
+        </linearGradient>
+        <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2a7391"/><stop offset="60%" stop-color="#12506d"/><stop offset="100%" stop-color="#0a2f45"/>
+        </linearGradient>
+        <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f0d59b"/><stop offset="100%" stop-color="#c39d61"/>
+        </linearGradient>
+        <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#4b9d6a"/><stop offset="100%" stop-color="#276244"/>
+        </linearGradient>
+        <radialGradient id="glow"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+        <radialGradient id="beamg"><stop offset="0" stop-color="#fff6c9" stop-opacity=".6"/><stop offset="1" stop-color="#fff6c9" stop-opacity="0"/></radialGradient>
+      </defs>
+
+      <rect width="400" height="330" fill="url(#sky)"/>
+      <g fill="#d6e9ff" opacity=".6">
+        <circle cx="28" cy="26" r="1.1"/><circle cx="74" cy="16" r=".9"/><circle cx="118" cy="34" r="1.2"/>
+        <circle cx="196" cy="18" r="1"/><circle cx="252" cy="38" r="1.1"/><circle cx="300" cy="22" r=".9"/>
+        <circle cx="372" cy="50" r="1.2"/><circle cx="158" cy="54" r=".8"/><circle cx="58" cy="58" r=".9"/>
+        <circle cx="240" cy="70" r=".8"/><circle cx="352" cy="86" r=".9"/>
+      </g>
+      <circle cx="326" cy="46" r="34" fill="url(#glow)"/>
+      <circle cx="326" cy="46" r="14" fill="#f7f2d8"/>
+      <circle cx="321" cy="42" r="3.4" fill="#e3ddbe" opacity=".7"/>
+      <circle cx="331" cy="52" r="2.3" fill="#e3ddbe" opacity=".6"/>
+
+      <g class="clouds" fill="#2c5273" opacity=".5">
+        <ellipse cx="66" cy="86" rx="50" ry="14"/><ellipse cx="94" cy="77" rx="30" ry="12"/>
+        <ellipse cx="246" cy="70" rx="40" ry="12"/><ellipse cx="222" cy="63" rx="24" ry="10"/>
+        <ellipse cx="356" cy="108" rx="36" ry="11"/>
+      </g>
+
+      <path d="M236 128 q18 -16 40 -12 q22 4 40 -2 q16 6 22 14z" fill="#123a52" opacity=".75"/>
+      <path d="M-10 124 q14 -12 32 -9 q18 3 30 -1 q12 4 16 10z" fill="#123a52" opacity=".55"/>
+      <g stroke="#cfe6ff" stroke-width="1.1" fill="none" opacity=".5">
+        <path d="M96 84 q4 -4 8 0 q4 -4 8 0"/><path d="M118 92 q3 -3 6 0 q3 -3 6 0"/>
+        <path d="M300 96 q3 -3 6 0 q3 -3 6 0"/>
+      </g>
+      <rect x="0" y="112" width="400" height="218" fill="url(#sea)"/>
+      <g class="wA" opacity=".55">
+        <path d="M-80 140 q20 -6 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" stroke="#8fdfef" stroke-width="1.6" fill="none"/>
+        <path d="M-80 176 q20 -6 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" stroke="#63c2d8" stroke-width="1.3" fill="none" opacity=".75"/>
+      </g>
+      <g class="wB" opacity=".35">
+        <path d="M-120 158 q24 -7 48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0" stroke="#a8ecf7" stroke-width="1.2" fill="none"/>
+        <path d="M-120 192 q24 -7 48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0" stroke="#7fd6e8" stroke-width="1.1" fill="none" opacity=".6"/>
+      </g>
+
+      <!-- island -->
+      <ellipse cx="200" cy="306" rx="224" ry="82" fill="#8f6f42" opacity=".55"/>
+      <ellipse cx="200" cy="300" rx="216" ry="76" fill="url(#sand)"/>
+      <path d="M22 288 q34 -30 84 -26 q46 4 78 -10 q40 -16 86 0 q46 16 96 4 q18 18 4 34 q-40 20 -96 14 q-62 -8 -108 2 q-56 12 -100 0 q-34 -10 -44 -18z" fill="url(#grass)"/>
+      <g fill="#1f5138" opacity=".45">
+        <circle cx="82" cy="296" r="10"/><circle cx="306" cy="302" r="12"/><circle cx="366" cy="290" r="8"/>
+      </g>
+      <g fill="#f0d9a8" opacity=".3">
+        <ellipse cx="52" cy="322" rx="26" ry="6"/><ellipse cx="336" cy="324" rx="30" ry="7"/>
+      </g>
+
+      <!-- palms -->
+      <g transform="translate(18,300)">
+        <path d="M0 0 q-3 -22 2 -40" stroke="#6b4a24" stroke-width="4" fill="none"/>
+        <g style="transform-origin:2px -40px;animation:sway 5s ease-in-out infinite">
+          <path d="M2 -40 q-18 -8 -26 4 q14 -2 26 2z" fill="#2f7d4f"/>
+          <path d="M2 -40 q18 -10 28 2 q-14 -3 -28 0z" fill="#35905a"/>
+          <path d="M2 -40 q-10 -18 4 -24 q2 14 4 24z" fill="#2b7247"/>
+        </g>
+      </g>
+      <g transform="translate(384,306) scale(.85)">
+        <path d="M0 0 q-3 -22 2 -40" stroke="#6b4a24" stroke-width="4" fill="none"/>
+        <g style="transform-origin:2px -40px;animation:sway 6s ease-in-out infinite">
+          <path d="M2 -40 q-18 -8 -26 4 q14 -2 26 2z" fill="#2f7d4f"/>
+          <path d="M2 -40 q18 -10 28 2 q-14 -3 -28 0z" fill="#35905a"/>
+        </g>
+      </g>
+
+      <g id="dock">
+        <rect x="26" y="236" width="54" height="5" rx="1.5" fill="#8a6a44"/>
+        <rect x="26" y="245" width="54" height="5" rx="1.5" fill="#755936"/>
+        <rect x="34" y="241" width="3" height="16" fill="#5d4526"/><rect x="58" y="241" width="3" height="16" fill="#5d4526"/><rect x="72" y="241" width="3" height="16" fill="#5d4526"/>
+      </g>
+      <g id="buildings"></g>
+
+      <!-- enemy ships -->
+      <g class="ship s1" id="ship1">
+        <path d="M0 0 l38 0 l-7 11 l-24 0z" fill="#2b1d12"/><rect x="15" y="-18" width="2.2" height="18" fill="#5a4630"/>
+        <path d="M17 -18 l18 11 l-18 4z" fill="#efe8d4" opacity=".92"/>
+        <circle cx="6" cy="-3" r="2.2" fill="#0d0a07"/>
+      </g>
+      <g class="ship s2" id="ship2">
+        <path d="M0 0 l32 0 l-6 10 l-21 0z" fill="#33220f"/><rect x="13" y="-15" width="2" height="15" fill="#5a4630"/>
+        <path d="M15 -15 l14 9 l-14 3z" fill="#f2ebd6" opacity=".85"/>
+      </g>
+      <g class="ship s3" id="ship3">
+        <path d="M0 0 l42 0 l-8 12 l-26 0z" fill="#241708"/><rect x="17" y="-20" width="2.6" height="20" fill="#5a4630"/>
+        <path d="M20 -20 l20 12 l-20 5z" fill="#1a1a1a" opacity=".92"/>
+        <circle cx="34" cy="-16" r="2.4" fill="#ff5a3c"/>
+      </g>
+      <g class="boom" id="boom1"><circle cx="0" cy="0" r="10" fill="#ffb347" opacity=".9"/><circle cx="0" cy="0" r="17" fill="#ff7a29" opacity=".35"/></g>
+      <g class="boom b2" id="boom2"><circle cx="0" cy="0" r="8" fill="#ffe08a" opacity=".9"/><circle cx="0" cy="0" r="14" fill="#ff7a29" opacity=".3"/></g>
+
+      <g class="rain" id="rain" stroke="#bfe6ff" stroke-width="1.2" opacity="0">
+        <line x1="20" y1="0" x2="10" y2="30"/><line x1="70" y1="0" x2="60" y2="30"/>
+        <line x1="120" y1="0" x2="110" y2="30"/><line x1="170" y1="0" x2="160" y2="30"/>
+        <line x1="220" y1="0" x2="210" y2="30"/><line x1="270" y1="0" x2="260" y2="30"/>
+        <line x1="320" y1="0" x2="310" y2="30"/><line x1="370" y1="0" x2="360" y2="30"/>
+        <line x1="45" y1="60" x2="35" y2="90"/><line x1="145" y1="60" x2="135" y2="90"/>
+        <line x1="245" y1="60" x2="235" y2="90"/><line x1="345" y1="60" x2="335" y2="90"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="actionbar">
+    <button id="btnStart">ابدأ الموجة ⚡</button>
+    <div class="threat-info">
+      <div class="t" id="threatTitle">تجهيز «غارة قراصنة» — سفن سريعة</div>
+      <div class="s" id="threatSub">عندك ٤٠ ثانية تجهّز</div>
+    </div>
+    <button id="btnBoost">تحصين<br>+٢٠ دفاع</button>
+  </div>
+
+  <main id="panel">
+    <div class="sec-title"><b>مباني الجزيرة</b><span id="militaInfo">ميليشيا: ٠</span></div>
+    <div class="blist" id="blist"></div>
+    <div class="sec-title" style="margin-top:10px"><b>مخزن الجزيرة</b><span>دفاعات وسكان</span></div>
+    <div class="blist" id="shop"></div>
+  </main>
+
+  <nav class="bottom">
+    <div class="pill" id="pillHarbor"><i></i><span>الميناء</span></div>
+    <div class="pill" id="pillWall"><i></i><span>الحاجز</span></div>
+    <div class="pill" id="pillHosp"><i></i><span>المستشفى</span></div>
+    <div class="pill" id="pillPower"><i></i><span>الكهربا</span></div>
+  </nav>
+</div>
+
+<div class="overlay show" id="ovStart">
+  <div class="card">
+    <div class="big">🏝️</div>
+    <h1>جزيرة المرجان</h1>
+    <p>إنت حاكم جزيرة صغيرة على الساحل. القراصنة عايزينها، والغزاة جايين في السكة. اصمد ١٢ موجة.</p>
+    <ul>
+      <li>💰 ابنِ وطوّر واصلّح بين الموجات</li>
+      <li>🛡 زوّد الدفاع قبل كل هجوم</li>
+      <li>⚔️ كل موجة أصعب — أنواع هجوم مختلفة</li>
+    </ul>
+    <button class="btn" id="btnPlay">ابدأ اللعب</button>
+    <button class="btn alt" id="btnHow">إزاي ألعب؟</button>
+  </div>
+</div>
+
+<div class="overlay" id="ovResult"><div class="card" id="resultCard"></div></div>
+<div class="overlay" id="ovEnd"><div class="card" id="endCard"></div></div>
+<div class="overlay" id="ovMenu"><div class="card" id="menuCard"></div></div>
+<script>
+'use strict';
+/* ============ helpers ============ */
+var $=function(s){return document.querySelector(s)};
+var ARD=['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+function ar(n){ if(n===undefined||n===null||isNaN(n))return '٠';
+  var s=String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'٬');
+  return s.replace(/[0-9]/g,function(d){return ARD[+d]}); }
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function rnd(a,b){return a+Math.random()*(b-a)}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+
+/* ============ sound ============ */
+var SND={ctx:null,muted:false,
+ tone:function(f,d,type,vol){ if(this.muted)return;
+   try{ if(!this.ctx)this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+     var o=this.ctx.createOscillator(),g=this.ctx.createGain();
+     o.type=type||'sine'; o.frequency.value=f; o.connect(g); g.connect(this.ctx.destination);
+     var t=this.ctx.currentTime; g.gain.setValueAtTime(0.0001,t);
+     g.gain.linearRampToValueAtTime(vol||0.10,t+0.012);
+     g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+     o.start(t); o.stop(t+d+0.03);
+   }catch(e){} },
+ coin:function(){var s=this;this.tone(880,0.10,'square',0.06);setTimeout(function(){s.tone(1320,0.12,'square',0.05)},70)},
+ ok:function(){var s=this;this.tone(523,0.10,'triangle',0.09);setTimeout(function(){s.tone(784,0.14,'triangle',0.09)},90)},
+ hit:function(){this.tone(150,0.18,'sawtooth',0.10)},
+ boom:function(){var s=this;this.tone(65,0.35,'sawtooth',0.14);setTimeout(function(){s.tone(110,0.22,'square',0.07)},60)},
+ up:function(){var s=this;[523,659,784,1046].forEach(function(f,i){setTimeout(function(){s.tone(f,0.15,'triangle',0.09)},i*85)})},
+ bad:function(){var s=this;[440,330,220].forEach(function(f,i){setTimeout(function(){s.tone(f,0.22,'sawtooth',0.09)},i*120)})}
+};
+
+/* ============ buildings ============ */
+var BDEF=[
+ {id:'harbor', name:'الميناء',    ico:'⚓', x:50,  y:302, w:50, h:42, hp:130, lvl:1, inc:24, def:6,  tgt:3},
+ {id:'shelter',name:'المخبأ',    ico:'🛖', x:110, y:302, w:44, h:34, hp:150, lvl:1, inc:0,  def:8,  tgt:1},
+ {id:'comms',  name:'الاتصالات', ico:'📡', x:162, y:302, w:34, h:50, hp:95,  lvl:1, inc:9,  def:4,  tgt:1},
+ {id:'light',  name:'المنارة',    ico:'🗼', x:212, y:302, w:30, h:62, hp:120, lvl:1, inc:7,  def:10, tgt:1},
+ {id:'hosp',   name:'المستشفى',  ico:'🏥', x:264, y:302, w:44, h:42, hp:110, lvl:1, inc:0,  def:5,  tgt:1},
+ {id:'power',  name:'الكهربا',    ico:'⚡', x:306, y:302, w:40, h:44, hp:105, lvl:1, inc:0,  def:3,  tgt:1},
+ {id:'wall',   name:'الحاجز',    ico:'🧱', x:350, y:302, w:44, h:34, hp:200, lvl:1, inc:0,  def:18, tgt:2}
+];
+var THREATS={
+ raid:{name:'غارة قراصنة', emoji:'🏴‍☠️', cls:'attacking', pow:1.00, prep:40,
+   desc:'سفن سريعة بتهاجم الميناء وتاخد ذهب', long:'قراصنة على ٣ مراكب — عايزين الغنيمة والذهب.'},
+ naval:{name:'غزو بحري', emoji:'⛵', cls:'attacking', pow:1.22, prep:44,
+   desc:'أسطول بينزل على الشاطئ — بيضرب الحاجز والمنارة', long:'مراكب إنزال وبيركّبوا على الشط. الحاجز والمنارة هما خط الدفاع.'},
+ siege:{name:'حصار', emoji:'🔥', cls:'attacking', pow:1.05, prep:42,
+   desc:'بيقطع الإمدادات — الدخل بيقف والسعادة بتنزل', long:'بيمنعوا المراكب: الدخل بيقف موجتين والسعادة بتنزل.'},
+ storm:{name:'إعصار', emoji:'🌪️', cls:'attacking storming', pow:1.28, prep:38,
+   desc:'رياح وموج بيضربوا الجزيرة كلها — الطاقة مهمة', long:'إعصار جاي من البحر. من غير كهربا، الدفاعات بتتعطل.'},
+ armada:{name:'الأسطول الكبير', emoji:'⚔️', cls:'attacking', pow:1.58, prep:50,
+   desc:'حرب غزو كاملة — كل حاجة في الخطر', long:'كل سفن القراصنة مجتمعة. دي معركة الجزيرة.'}
+};
+var WAVES=['raid','raid','naval','siege','raid','naval','storm','siege','naval','armada','storm','armada'];
+var MAXW=12;
+
+/* ============ state ============ */
+var S=null;
+function freshState(){
+  return {
+    wave:0, phase:'prep', timer:40, speed:1,
+    gold:3000, people:12, maxPeople:12, happy:80, militia:0, fort:0, pplBonus:0,
+    b:BDEF.map(function(d){return {id:d.id,lvl:1,hp:d.hp,max:d.hp}}),
+    threat:'raid', incomeOn:true, siegeLeft:0, boost:0,
+    started:false, over:false, won:false, totalRepelled:0, totalLost:0
+  };
+}
+function B(id){return S.b.filter(function(x){return x.id===id})[0]}
+function BD(id){return BDEF.filter(function(x){return x.id===id})[0]}
+function bAlive(x){return x.hp>0}
+function aliveCount(){return S.b.filter(bAlive).length}
+
+function defense(){
+  var d=0;
+  S.b.forEach(function(x){ if(bAlive(x)) d+=BD(x.id).def*x.lvl; });
+  d+=S.militia*9+S.fort*8+S.boost;
+  if(B('power').hp<=0) d*=0.75;
+  if(S.happy<40) d*=0.9;
+  return Math.round(d);
+}
+function incomePerSec(){
+  if(!S.incomeOn) return 0;
+  var g=0;
+  S.b.forEach(function(x){ if(bAlive(x)) g+=BD(x.id).inc*x.lvl; });
+  var f=0.55+S.happy/160;
+  return g*f;
+}
+function maxPower(){ return 4+ (bAlive(B('power'))? B('power').lvl*3 : 0); }
+function powerNow(){ return Math.min(maxPower(), maxPower()); }
+function threatStrength(w){
+  var t=THREATS[S.threat];
+  return Math.round(56*Math.pow(1.14,w-1)*t.pow);
+}
+function repairCost(x){ var d=BD(x.id); return Math.round((x.max-x.hp)*7); }
+function upCost(x){ return Math.round(900*Math.pow(1.75,x.lvl-1)); }
+function upMax(x){ return 5; }
+
+/* ============ persistence ============ */
+var SAVEKEY='coral-island-v1';
+function save(){ try{ localStorage.setItem(SAVEKEY,JSON.stringify({S:S})); }catch(e){} }
+function loadSave(){ try{ var r=localStorage.getItem(SAVEKEY); if(!r)return null; var o=JSON.parse(r); return o&&o.S?o.S:null; }catch(e){return null} }
+function clearSave(){ try{ localStorage.removeItem(SAVEKEY); }catch(e){} }
+</script>
+<style>
+.bld .rub{opacity:0;transition:opacity .4s}
+.bld.dead .rub{opacity:1}
+.bld.dead .art{opacity:.22}
+.bld .art{transition:opacity .4s}
+.bld .hpb{transition:width .35s}
+.bld .lvlbadge{font-size:6.2px;fill:#cfeaff;font-weight:700}
+</style>
+<script>
+'use strict';
+/* ============ building art ============ */
+function art(id,w,h){
+  var A='';
+  if(id==='harbor'){
+    A='<rect x="-24" y="-5" width="48" height="6" rx="2" fill="#8a6a44"/>'+
+      '<rect x="-16" y="-28" width="28" height="24" rx="3" fill="#cf8f42"/>'+
+      '<path d="M-20 -28 L-2 -40 L16 -28 Z" fill="#8d5a2b"/>'+
+      '<rect x="-10" y="-22" width="7" height="7" fill="#ffe9a8"/>'+
+      '<rect x="3" y="-22" width="7" height="7" fill="#ffe9a8"/>'+
+      '<rect x="-4" y="-13" width="8" height="9" fill="#6b4318"/>'+
+      '<circle cx="20" cy="-9" r="2.5" fill="#f2e6c9"/>';
+  } else if(id==='shelter'){
+    A='<path d="M-20 0 a20 20 0 0 1 40 0 z" fill="#7c8c99"/>'+
+      '<path d="M-20 0 a20 20 0 0 1 40 0" fill="none" stroke="#5b6b78" stroke-width="2"/>'+
+      '<rect x="-6" y="-12" width="12" height="12" rx="2" fill="#3b4a56"/>'+
+      '<rect x="-2.5" y="-9" width="5" height="5" fill="#9fe6f5" opacity=".8"/>';
+  } else if(id==='comms'){
+    A='<path d="M-9 0 L-3 -42 L3 -42 L9 0" fill="none" stroke="#9fb3c4" stroke-width="2.2"/>'+
+      '<path d="M-6 -12 L6 -12 M-7.5 -24 L7.5 -24 M-8.5 -34 L8.5 -34" stroke="#9fb3c4" stroke-width="1.4"/>'+
+      '<circle cx="0" cy="-45" r="3.2" fill="#ff6b6b"/>'+
+      '<circle cx="0" cy="-45" r="7" fill="#ff6b6b" opacity=".22"/>';
+  } else if(id==='light'){
+    A='<path d="M-9 0 L-5 -46 L5 -46 L9 0 Z" fill="#f4f1e6"/>'+
+      '<path d="M-7.2 -14 L7.2 -14 L8 -22 L-8 -22 Z" fill="#d94848"/>'+
+      '<path d="M-5.6 -32 L5.6 -32 L6.4 -39 L-6.4 -39 Z" fill="#d94848"/>'+
+      '<rect x="-7" y="-52" width="14" height="7" rx="2" fill="#4a5b69"/>'+
+      '<circle cx="0" cy="-48.5" r="4.2" fill="#fff3b0" style="animation:flick 1.6s infinite"/>'+
+      '<path d="M0 -48 L44 -66 L44 -32 Z" fill="url(#beamg)" style="animation:beam 3.2s infinite"/>';
+  } else if(id==='hosp'){
+    A='<rect x="-20" y="-26" width="40" height="26" rx="3" fill="#eef4f8"/>'+
+      '<rect x="-20" y="-30" width="40" height="6" rx="2" fill="#c3d3de"/>'+
+      '<rect x="-3" y="-22" width="6" height="16" fill="#d94848"/>'+
+      '<rect x="-9" y="-17" width="18" height="6" fill="#d94848"/>'+
+      '<rect x="-17" y="-10" width="5" height="5" fill="#9fc7de"/><rect x="12" y="-10" width="5" height="5" fill="#9fc7de"/>';
+  } else if(id==='power'){
+    A='<rect x="-19" y="-24" width="38" height="24" rx="3" fill="#5c6f7e"/>'+
+      '<rect x="-19" y="-27" width="38" height="5" rx="2" fill="#43535f"/>'+
+      '<path d="M2 -24 L-7 -11 L0 -11 L-3 0 L8 -14 L1 -14 Z" fill="#ffe066"/>'+
+      '<path d="M-14 -24 L-14 -34 M14 -24 L14 -34" stroke="#9fb3c4" stroke-width="1.6"/>'+
+      '<path d="M-18 -34 L-10 -34 M10 -34 L18 -34" stroke="#9fb3c4" stroke-width="1.6"/>';
+  } else if(id==='wall'){
+    A='<g fill="#9aa6ae">'+
+      '<rect x="-22" y="-9" width="15" height="9" rx="1.5"/><rect x="-6" y="-9" width="15" height="9" rx="1.5"/><rect x="10" y="-9" width="12" height="9" rx="1.5"/>'+
+      '<rect x="-15" y="-18" width="15" height="9" rx="1.5"/><rect x="1" y="-18" width="15" height="9" rx="1.5"/>'+
+      '<rect x="-7" y="-27" width="15" height="9" rx="1.5"/></g>'+
+      '<path d="M-22 -27 L-22 -9 M22 -27 L22 -9" stroke="#6f7b84" stroke-width="2"/>';
+  }
+  return A;
+}
+function bldSVG(d,x){
+  var h=d.h, w=d.w;
+  var pct=clamp(x.hp/x.max,0,1);
+  var col= pct>0.6?'#2fd3a5':(pct>0.3?'#f7b93e':'#ef4d5a');
+  var cls='bld'+(x.hp<=0?' dead':'')+(pct<=0.6&&x.hp>0?' dmg':'');
+  var s='<g class="'+cls+'" id="b_'+d.id+'" transform="translate('+d.x+','+d.y+') scale(1.18)">';
+  s+='<ellipse cx="0" cy="1" rx="'+(w/2+3)+'" ry="4" fill="#000" opacity=".18"/>';
+  s+='<g class="art">'+art(d.id)+'</g>';
+  s+='<g class="rub"><path d="M-16 0 L-9 -7 L-1 -3 L7 -8 L16 0 Z" fill="#4c545c"/>'+
+     '<circle cx="-6" cy="-4" r="2" fill="#5f686f"/><circle cx="7" cy="-3" r="1.6" fill="#5f686f"/></g>';
+  s+='<g class="smoke"><circle cx="-3" cy="'+(-h-2)+'" r="3.5" fill="#9aa6ae"/><circle cx="3" cy="'+(-h-6)+'" r="2.5" fill="#b7c0c7"/></g>';
+  s+='<rect x="-17" y="'+(-h-11)+'" width="34" height="4.4" rx="2.2" fill="#07141f" opacity=".9"/>';
+  s+='<rect class="hpb" x="-17" y="'+(-h-11)+'" width="'+(34*pct)+'" height="4.4" rx="2.2" fill="'+col+'"/>';
+  s+='<circle cx="21" cy="'+(-h-9)+'" r="5" fill="#13293d" stroke="#3a6c8f" stroke-width=".8"/>';
+  s+='<text class="lvlbadge" x="21" y="'+(-h-7)+'" text-anchor="middle">'+x.lvl+'</text>';
+  s+='</g>';
+  return s;
+}
+function drawScene(){
+  var g=$('#buildings'); var s='';
+  BDEF.forEach(function(d){ var x=B(d.id); s+=bldSVG(d,x); });
+  g.innerHTML=s;
+}
+
+/* ============ HUD ============ */
+function renderHUD(){
+  $('#rGold').textContent=ar(S.gold);
+  $('#rPpl').textContent=ar(S.people)+'/'+ar(S.maxPeople);
+  $('#rHap').textContent=ar(S.happy)+'٪';
+  $('#rPow').textContent=ar(powerNow())+'/'+ar(maxPower());
+  $('#rDef').textContent=ar(defense());
+  $('#waveNum').textContent='الموجة '+ar(Math.min(S.wave,MAXW));
+  $('#threatName').textContent=THREATS[S.threat].emoji+' '+THREATS[S.threat].name;
+  var t=Math.max(0,Math.ceil(S.timer)), m=Math.floor(t/60), sec=t%60;
+  $('#timer').textContent=ar(m)+':'+(sec<10?'٠'+ar(sec):ar(sec));
+  $('#timer').classList.toggle('hot',S.phase==='prep'&&S.timer<=8);
+  $('#militaInfo').textContent='ميليشيا: '+ar(S.militia)+' · تحصينات: '+ar(S.fort);
+}
+
+/* ============ lists ============ */
+function renderList(){
+  var html='';
+  BDEF.forEach(function(d){
+    var x=B(d.id); var dead=x.hp<=0; var pct=clamp(x.hp/x.max,0,1);
+    var cls='brow'+(dead?' dead':'');
+    html+='<div class="'+cls+'" data-id="'+d.id+'">'+
+      '<div class="bico">'+d.ico+'</div>'+
+      '<div class="bmain"><div class="bline"><span class="bname">'+d.name+'</span>'+
+      '<span class="blvl">مستوى '+ar(x.lvl)+'</span></div>'+
+      '<div class="hp"><i class="'+(pct>0.6?'':(pct>0.3?'mid':'low'))+'" style="width:'+(pct*100)+'%"></i></div>'+
+      '<div style="font-size:9.5px;color:#8fa8bf;margin-top:3px" data-hp>'+ar(x.hp)+' / '+ar(x.max)+' صحة'+
+      (d.inc?' · +'+ar(d.inc*x.lvl)+'💰/ث':'')+' · 🛡'+ar(d.def*x.lvl)+'</div></div>'+
+      '<div class="bact">'+
+      '<button class="mini" data-act="repair" data-id="'+d.id+'"'+(dead?'':'')+'>إصلاح '+ar(repairCost(x))+'</button>'+
+      '<button class="mini up" data-act="up" data-id="'+d.id+'">ترقية '+ar(upCost(x))+'</button>'+
+      '</div></div>';
+  });
+  $('#blist').innerHTML=html;
+  var sh='';
+  SHOP.forEach(function(it,i){
+    sh+='<div class="brow"><div class="bico">'+it.ico+'</div><div class="bmain">'+
+      '<div class="bline"><span class="bname">'+it.name+'</span></div>'+
+      '<div style="font-size:9.5px;color:#8fa8bf;margin-top:2px">'+it.desc+'</div></div>'+
+      '<div class="bact"><button class="mini" data-shop="'+i+'">'+ar(it.cost())+'</button></div></div>';
+  });
+  $('#shop').innerHTML=sh;
+}
+function updateLive(){
+  BDEF.forEach(function(d){
+    var x=B(d.id), row=document.querySelector('.brow[data-id="'+d.id+'"]');
+    if(!row) return;
+    var pct=clamp(x.hp/x.max,0,1);
+    var bar=row.querySelector('.hp i');
+    bar.style.width=(pct*100)+'%';
+    bar.className=pct>0.6?'':(pct>0.3?'mid':'low');
+    var hpEl=row.querySelector('[data-hp]');
+    hpEl.textContent=ar(Math.max(0,Math.round(x.hp)))+' / '+ar(x.max)+' صحة'+(d.inc?' · +'+ar(d.inc*x.lvl)+'💰/ث':'')+' · 🛡'+ar(d.def*x.lvl);
+    row.classList.toggle('dead',x.hp<=0);
+    var rb=row.querySelector('[data-act="repair"]'), ub=row.querySelector('[data-act="up"]');
+    rb.textContent=x.hp>=x.max?'سليم ✓':('إصلاح '+ar(repairCost(x)));
+    ub.textContent='ترقية '+ar(upCost(x));
+    rb.disabled=S.gold<repairCost(x)||x.hp>=x.max||S.phase!=='prep';
+    ub.disabled=S.gold<upCost(x)||x.lvl>=upMax(x)||S.phase!=='prep';
+  });
+  document.querySelectorAll('[data-shop]').forEach(function(btn){
+    var it=SHOP[+btn.dataset.shop]; btn.textContent=ar(it.cost());
+    btn.disabled=S.gold<it.cost()||S.phase!=='prep';
+  });
+  var g=$('#b_'+'wall'); // scene refresh handled separately
+}
+function renderPills(){
+  function set(id,label,val,ok){
+    var el=$('#pill'+id); if(!el)return;
+    el.className='pill'+(ok===2?'':(ok===1?' warn':' bad'));
+    el.innerHTML='<i></i><span>'+label+' '+val+'</span>';
+  }
+  var har=B('harbor'), wall=B('wall'), hp=B('hosp'), pw=B('power');
+  set('Harbor','الميناء', ar(Math.round(har.hp/har.max*100))+'٪', har.hp/har.max>0.6?2:(har.hp>0?1:0));
+  set('Wall','الحاجز', ar(Math.round(wall.hp/wall.max*100))+'٪', wall.hp/wall.max>0.6?2:(wall.hp>0?1:0));
+  set('Hosp','المستشفى', ar(Math.round(hp.hp/hp.max*100))+'٪', hp.hp/hp.max>0.6?2:(hp.hp>0?1:0));
+  set('Power','الكهربا', ar(Math.round(pw.hp/pw.max*100))+'٪', pw.hp/pw.max>0.6?2:(pw.hp>0?1:0));
+}
+function floatText(txt,color){
+  var el=document.createElement('div');
+  el.className='floater'; el.textContent=txt; el.style.color=color||'#ffd479';
+  el.style.right=(20+Math.random()*45)+'%'; el.style.top=(18+Math.random()*25)+'%';
+  $('#sceneWrap').appendChild(el);
+  setTimeout(function(){el.remove()},1500);
+}
+</script>
+<script>
+'use strict';
+/* ============ shop ============ */
+var SHOP=[
+ {id:'militia',ico:'🪖',name:'ميليشيا',desc:'+١ مقاتل (+٩ دفاع)',cost:function(){return 700+S.militia*260},
+  apply:function(){S.militia++}},
+ {id:'fort',ico:'🏰',name:'تحصينات',desc:'+٨ دفاع دائم',cost:function(){return 1200+S.fort*450},
+  apply:function(){S.fort++}},
+ {id:'fix',ico:'🔧',name:'إصلاح شامل',desc:'+٤٥ صحة لكل مبنى',cost:function(){return 850},
+  apply:function(){S.b.forEach(function(x){x.hp=Math.min(x.max,x.hp+45)})}},
+ {id:'people',ico:'🏘️',name:'استقدام سكان',desc:'+٢ سكان وسقف أعلى',cost:function(){return 900+S.maxPeople*70},
+  apply:function(){S.pplBonus=(S.pplBonus||0)+2;S.maxPeople+=2;S.people=Math.min(S.maxPeople,S.people+2)}}
+];
+
+/* ============ attack ============ */
+var ATK=null;
+function threatWeights(){
+  var t=S.threat, w={};
+  BDEF.forEach(function(d){w[d.id]=1});
+  if(t==='raid'){w.harbor=5;w.comms=2;w.light=1.6;w.wall=0.7}
+  else if(t==='naval'){w.wall=4;w.light=3;w.harbor=2;w.shelter=1.4;w.comms=0.6}
+  else if(t==='siege'){w.harbor=3;w.comms=3;w.hosp=1.6;w.wall=0.5;w.light=0.4;w.power=0.6}
+  else if(t==='storm'){w.power=4;w.light=3;w.wall=2;w.harbor=1.6;w.shelter=1.2;w.hosp=1;w.comms=1}
+  else {BDEF.forEach(function(d){w[d.id]=2.4});w.wall=3.6;w.harbor=3}
+  return w;
+}
+function startAttack(early){
+  if(S.phase!=='prep')return;
+  var bonus=early?Math.floor(S.timer)*14:0;
+  if(bonus>0){S.gold+=bonus;floatText('+'+ar(bonus)+' 💰 مكافأة','#7ef0c6')}
+  var th=THREATS[S.threat];
+  S.phase='attack'; S.timer=9;
+  document.body.className=th.cls;
+  $('#sceneTag').textContent='هجوم! '+th.emoji+' '+th.name;
+  $('#btnStart').disabled=true; $('#btnStart').textContent='الهجوم شغال…';
+  $('#threatTitle').textContent=th.emoji+' «'+th.name+'» بتهجم عليك — '+th.desc;
+  var str=threatStrength(S.wave), def=defense();
+  var dmg=Math.max(0,str-def);
+  var w=threatWeights(), sum=0;
+  BDEF.forEach(function(d){sum+=w[d.id]});
+  var rem={};
+  BDEF.forEach(function(d){rem[d.id]=dmg*w[d.id]/sum});
+  ATK={str:str,def:def,dmg:dmg,rem:rem,applied:0,stolen:0,lostPeople:0,booms:0};
+  SND.boom();
+  setTimeout(function(){SND.hit()},700);
+}
+function tickAttack(dt){
+  if(!ATK)return;
+  var frac=dt/9;
+  var th=THREATS[S.threat];
+  BDEF.forEach(function(d){
+    var x=B(d.id); if(x.hp<=0)return;
+    var take=ATK.rem[d.id]*frac; if(take<=0)return;
+    ATK.rem[d.id]-=take; ATK.applied+=take;
+    x.hp=Math.max(0,x.hp-take);
+    if(x.hp<=0){floatText('💥 '+d.name+' اتهد','#ff8a92');SND.boom();}
+  });
+  if(Math.random()<0.5){
+    var d=BDEF[Math.floor(Math.random()*BDEF.length)];
+    boomAt(d.x,d.y-20); SND.hit();
+  }
+  // gold theft + casualties settle at end
+  if(S.timer<=0) finishAttack();
+}
+function tracerTo(x,y){
+  var svg=$('#scene'); var sx=16+40+Math.random()*30, sy=176+Math.random()*30;
+  var l=document.createElementNS('http://www.w3.org/2000/svg','line');
+  l.setAttribute('x1',sx); l.setAttribute('y1',sy); l.setAttribute('x2',x); l.setAttribute('y2',y);
+  l.setAttribute('class','tracer');
+  svg.appendChild(l);
+  setTimeout(function(){l.remove()},520);
+}
+function boomAt(x,y){
+  tracerTo(x,y);
+  var el=document.createElement('div');
+  el.style.cssText='position:absolute;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#ffe08a,#ff7a29 60%,transparent 70%);pointer-events:none;z-index:4';
+  el.style.right=(100-x/400*100)+'%'; el.style.bottom=(y/250*100)+'%';
+  $('#sceneWrap').appendChild(el);
+  setTimeout(function(){el.remove()},520);
+}
+function finishAttack(){
+  var th=THREATS[S.threat], repelled=ATK.dmg<=0.5;
+  document.body.className='';
+  $('#sceneTag').textContent=repelled?'تم صد الهجوم 💪':'الجزيرة اتضررت';
+  // consequences
+  var stolen=0, lostP=0, hapDelta=0;
+  if(S.threat==='raid'&&!repelled){stolen=Math.round(Math.min(S.gold*0.14, 2600));S.gold-=stolen}
+  if(S.threat==='siege'){S.incomeOn=false;S.siegeLeft=2;hapDelta-=18;if(!repelled)hapDelta-=8}
+  if(!repelled){
+    var base=ATK.dmg/60;
+    if(S.threat==='naval'||S.threat==='armada') base=ATK.dmg/42;
+    var guard=1;
+    if(B('shelter').hp>0) guard*=0.55;
+    if(B('hosp').hp>0) guard*=0.75;
+    lostP=Math.min(S.people,Math.round(base*guard));
+    S.people-=lostP;
+    hapDelta-=Math.round(ATK.dmg/16);
+    if(S.threat==='storm'&&B('power').hp<=0) hapDelta-=6;
+  } else {
+    hapDelta+=7;
+    S.gold+=Math.round(ATK.str*9+S.wave*160);
+    S.totalRepelled++;
+  }
+  S.happy=clamp(S.happy+hapDelta,5,100);
+  S.totalLost+=lostP;
+  S.boost=0;
+  S.phase='result';
+  $('#btnStart').disabled=true; $('#btnStart').textContent='استلم النتيجة';
+  if(lostP>0) SND.bad(); else SND.up();
+  showResult(repelled,stolen,lostP,hapDelta);
+  save();
+}
+function showResult(repelled,stolen,lostP,hapDelta){
+  var th=THREATS[S.threat];
+  var rows='';
+  rows+='<div class="stat"><span>قوة الهجوم</span><b>'+ar(ATK.str)+'</b></div>';
+  rows+='<div class="stat"><span>دفاعك</span><b>'+ar(ATK.def)+'</b></div>';
+  if(stolen)rows+='<div class="stat"><span>ذهب مسروق</span><b style="color:#ff8a92">-'+ar(stolen)+'</b></div>';
+  if(lostP)rows+='<div class="stat"><span>سكان فُقدوا</span><b style="color:#ff8a92">-'+ar(lostP)+'</b></div>';
+  rows+='<div class="stat"><span>السعادة</span><b style="color:'+(hapDelta<0?'#ff8a92':'#7ef0c6')+'">'+(hapDelta>0?'+':'')+ar(hapDelta)+'</b></div>';
+  var last=S.wave>=MAXW;
+  $('#resultCard').innerHTML=
+    '<div class="big">'+(repelled?'🛡️':'💥')+'</div>'+
+    '<h2>'+(repelled?'تم صد '+th.name:'الجزيرة اتضررت')+'</h2>'+
+    '<p>'+(repelled?'الدفاعات صمدت والقراصنة رجعوا. خدت غنيمة من المراكب المهاجمة.':'عدّوا الدفاعات. المبانى بتحتاج إصلاح قبل الموجة اللى جاية.')+'</p>'+
+    '<div class="stats">'+rows+'</div>'+
+    '<button class="btn" id="btnNext">'+(last?'شوف النتيجة النهائية':'الموجة اللي بعدها ←')+'</button>';
+  $('#ovResult').classList.add('show');
+  var nb=$('#btnNext'); if(nb) nb.onclick=nextWave;
+}
+function nextWave(){
+  $('#ovResult').classList.remove('show');
+  if(S.wave>=MAXW){ endGame(true); return; }
+  S.wave++;
+  S.threat=WAVES[Math.min(S.wave-1,WAVES.length-1)];
+  if(S.siegeLeft>0){S.siegeLeft--; if(S.siegeLeft<=0)S.incomeOn=true;}
+  S.phase='prep';
+  var th=THREATS[S.threat];
+  var bonus=B('comms').hp>0?B('comms').lvl*3:0;
+  S.timer=th.prep+bonus;
+  $('#btnStart').disabled=false; $('#btnStart').textContent='ابدأ الموجة ⚡';
+  document.body.className='';
+  $('#sceneTag').textContent='الجزيرة آمنة';
+  refreshPrep();
+  save();
+}
+
+/* ============ prep UI ============ */
+function refreshPrep(){
+  var th=THREATS[S.threat];
+  $('#threatTitle').textContent='تجهيز «'+th.name+'» — '+th.desc;
+  var str=threatStrength(S.wave), def=defense();
+  var gap=str-def;
+  $('#threatSub').textContent='قوة الهجوم ≈ '+ar(str)+' · دفاعك '+ar(def)+' · '+(gap>0?('ناقصك '+ar(gap)+' 🛡'):'دفاعك كافي ✅');
+  renderList(); updateLive(); renderPills(); renderHUD();
+  $('#btnBoost').disabled=S.gold<500;
+}
+
+/* ============ end ============ */
+function endGame(win){
+  S.phase='over'; S.over=true; S.won=!!win;
+  document.body.className='';
+  if(win)SND.up(); else SND.bad();
+  clearSave();
+  $('#endCard').innerHTML=
+    '<div class="big">'+(win?'🏆':'💀')+'</div>'+
+    '<h1>'+(win?'الجزيرة صمدت!':'الجزيرة سقطت')+'</h1>'+
+    '<p>'+(win?'صمدت '+ar(MAXW)+' موجة. القراصنة رجعوا لورا والجزيرة بقت أسطورة الساحل.':'الغزاة خدوا الجزيرة. حاول تاني بخطة أحسن — حاجز أقوى ودفاع أعلى.' )+'</p>'+
+    '<div class="stats">'+
+      '<div class="stat"><span>وصلت للموجة</span><b>'+ar(Math.min(S.wave,MAXW))+'</b></div>'+
+      '<div class="stat"><span>هجمات اتصدت</span><b>'+ar(S.totalRepelled)+'</b></div>'+
+      '<div class="stat"><span>سكان فُقدوا</span><b>'+ar(S.totalLost)+'</b></div>'+
+      '<div class="stat"><span>الذهب</span><b>'+ar(S.gold)+'</b></div>'+
+    '</div>'+
+    '<button class="btn" id="btnAgain">العب تاني</button>';
+  $('#ovEnd').classList.add('show');
+  var b=$('#btnAgain'); if(b)b.onclick=function(){ $('#ovEnd').classList.remove('show'); newGame(); };
+}
+
+/* ============ loop ============ */
+var lastT=0;
+function tick(){
+  if(!S||S.phase==='over'||S.phase==='result'||S.phase==='menu')return;
+  var dt=0.1*S.speed;
+  if(S.phase==='prep'){
+    S.timer-=dt;
+    if(S.incomeOn&&S.phase==='prep'){
+      var inc=incomePerSec()*dt;
+      S.gold+=inc;
+    }
+    S.maxPeople=12+Math.floor(S.happy/25)+S.fort+(S.pplBonus||0);
+    if(Math.random()<dt/9&&S.people<S.maxPeople&&S.happy>55){S.people++;floatText('+١ ساكن','#9fd0ff')}
+    if(S.timer<=0) startAttack(false);
+  } else if(S.phase==='attack'){
+    S.timer-=dt;
+    tickAttack(dt);
+  }
+  if(S.people<=0){ S.people=0; renderHUD(); endGame(false); return; }
+  if(aliveCount()===0){ renderHUD(); endGame(false); return; }
+  renderHUD(); updateScene(); updateLive(); renderPills();
+  if(S.phase==='prep') refreshThreatSub();
+}
+function refreshThreatSub(){
+  var th=THREATS[S.threat], str=threatStrength(S.wave), def=defense(), gap=str-def;
+  var extra=S.siegeLeft>0?' · الحصار شغال: الدخل واقف':'';
+  $('#threatSub').textContent='قوة الهجوم ≈ '+ar(str)+' · دفاعك '+ar(def)+' · '+(gap>0?('ناقصك '+ar(gap)+' 🛡'):'دفاعك كافي ✅')+extra;
+}
+function updateScene(){
+  BDEF.forEach(function(d){
+    var x=B(d.id), g=document.getElementById('b_'+d.id); if(!g)return;
+    var pct=clamp(x.hp/x.max,0,1);
+    var r=g.querySelector('.hpb'); if(!r)return;
+    r.setAttribute('width',(32*pct).toFixed(1));
+    r.setAttribute('fill',pct>0.6?'#2fd3a5':(pct>0.3?'#f7b93e':'#ef4d5a'));
+    g.classList.toggle('dead',x.hp<=0);
+    g.classList.toggle('dmg',pct<=0.6&&x.hp>0);
+  });
+}
+
+/* ============ actions ============ */
+function doRepair(id){
+  var x=B(id); if(S.phase!=='prep')return;
+  var c=repairCost(x); if(S.gold<c||x.hp>=x.max)return;
+  S.gold-=c; x.hp=x.max; SND.ok(); floatText('🔧 '+BD(id).name,'#7ef0c6');
+  updateScene(); refreshPrep(); save();
+}
+function doUpgrade(id){
+  var x=B(id); if(S.phase!=='prep')return;
+  var c=upCost(x); if(S.gold<c||x.lvl>=upMax(x))return;
+  S.gold-=c; x.lvl++; x.max=Math.round(BD(id).hp*(1+0.42*(x.lvl-1))); x.hp=Math.min(x.max,x.hp+BD(id).hp*0.4);
+  SND.up(); floatText('⭐ '+BD(id).name+' مستوى '+ar(x.lvl),'#ffd479');
+  updateScene(); refreshPrep(); save();
+}
+function doShop(i){
+  var it=SHOP[i]; if(S.phase!=='prep')return;
+  var c=it.cost(); if(S.gold<c)return;
+  S.gold-=c; it.apply(); SND.coin(); floatText('+'+it.name,'#9fd0ff');
+  refreshPrep(); save();
+}
+function doBoost(){
+  if(S.phase!=='prep')return;
+  if(S.gold<500||S.boost>=60)return;
+  S.gold-=500; S.boost+=20; SND.ok(); floatText('🛡 +٢٠ دفاع','#7ef0c6');
+  $('#btnBoost').disabled=S.gold<500; refreshPrep(); save();
+}
+
+/* ============ new game / init ============ */
+function newGame(){
+  S=freshState();
+  S.wave=1; S.threat=WAVES[0]; S.timer=THREATS[WAVES[0]].prep;
+  S.started=true; S.phase='prep';
+  document.body.className='';
+  $('#sceneTag').textContent='الجزيرة آمنة';
+  $('#btnStart').disabled=false; $('#btnStart').textContent='ابدأ الموجة ⚡';
+  drawScene(); refreshPrep(); save();
+}
+function continueGame(){
+  var s=loadSave();
+  if(!s){newGame();return}
+  S=s;
+  if(!S.b||S.b.length!==BDEF.length){newGame();return}
+  S.phase='prep'; if(!S.timer||S.timer<=0)S.timer=THREATS[S.threat].prep;
+  document.body.className='';
+  $('#btnStart').disabled=false; $('#btnStart').textContent='ابدأ الموجة ⚡';
+  drawScene(); refreshPrep();
+}
+function wire(){
+  $('#btnStart').onclick=function(){
+    if(S.phase==='prep') startAttack(true);
+  };
+  $('#btnBoost').onclick=doBoost;
+  $('#btnSpeed').onclick=function(){
+    S.speed=S.speed===1?2:(S.speed===2?3:1);
+    $('#btnSpeed').textContent=ar(S.speed)+'×';
+    $('#btnSpeed').classList.toggle('on',S.speed>1);
+  };
+  $('#btnSos').onclick=openMenu;
+  $('#btnMenu').onclick=openMenu;
+  $('#blist').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b)return;
+    if(b.dataset.act==='repair')doRepair(b.dataset.id);
+    else if(b.dataset.act==='up')doUpgrade(b.dataset.id);
+  });
+  $('#shop').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b||b.dataset.shop===undefined)return;
+    doShop(+b.dataset.shop);
+  });
+  $('#btnPlay').onclick=function(){ $('#ovStart').classList.remove('show'); newGame(); };
+  $('#btnHow').onclick=function(){ showHelp(); };
+}
+function showHelp(){
+  $('#menuCard').innerHTML='<h2>إزاي تلعب</h2>'+
+    '<ul><li>في وقت التجهيز: طوّر المباني، اصلّح، واشتري ميليشيا من المخزن.</li>'+
+    '<li>كل موجة ليها نوع هجوم مختلف: غارة، غزو بحري، حصار، إعصار، والأسطول الكبير.</li>'+
+    '<li>لو دفاعك أكبر من قوة الهجوم، الهجوم بيتصد وبتاخد غنيمة.</li>'+
+    '<li>المباني اللي بتضرب بتبطّل تنتج — اصلّحها بسرعة.</li>'+
+    '<li>لو السكان خلصوا أو كل المباني اتهدت، الجزيرة بتسقط.</li>'+
+    '<li>اصمد ١٢ موجة تكسب.</li></ul>'+
+    '<button class="btn" id="btnMenuClose">تمام</button>';
+  $('#ovMenu').classList.add('show');
+  var c=$('#btnMenuClose'); if(c)c.onclick=function(){$('#ovMenu').classList.remove('show')};
+}
+function openMenu(){
+  var saveBtn=loadSave()?'<button class="btn alt" id="btnContinue">استمرار</button>':'';
+  $('#menuCard').innerHTML='<h2>الجزيرة</h2>'+
+    '<div class="stats">'+
+      '<div class="stat"><span>الموجة</span><b>'+ar(Math.min(S.wave,MAXW))+' / '+ar(MAXW)+'</b></div>'+
+      '<div class="stat"><span>الدفاع</span><b>'+ar(defense())+'</b></div>'+
+      '<div class="stat"><span>الدخل</span><b>'+ar(incomePerSec())+'/ث</b></div>'+
+      '<div class="stat"><span>المباني شغالة</span><b>'+ar(aliveCount())+' / ٧</b></div>'+
+    '</div>'+
+    '<button class="btn alt" id="btnMute">'+(SND.muted?'🔊 شغّل الصوت':'🔇 اسكت الصوت')+'</button>'+
+    '<button class="btn alt" id="btnHelp">إزاي ألعب؟</button>'+
+    '<button class="btn alt" id="btnRestart">لعبة جديدة</button>'+
+    '<button class="btn" id="btnMenuClose2">كمّل</button>';
+  $('#ovMenu').classList.add('show');
+  $('#btnMute').onclick=function(){SND.muted=!SND.muted;openMenu()};
+  $('#btnHelp').onclick=function(){showHelp()};
+  $('#btnRestart').onclick=function(){ $('#ovMenu').classList.remove('show'); clearSave(); newGame(); };
+  $('#btnMenuClose2').onclick=function(){ $('#ovMenu').classList.remove('show') };
+}
+function boot(){
+  // place ships + booms in wrappers so CSS animations keep their position
+  [['ship1',8,146],['ship2',68,176],['ship3',150,200]].forEach(function(c){
+    var el=document.getElementById(c[0]); if(!el)return;
+    var g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('transform','translate('+c[1]+','+c[2]+') scale(1.4)');
+    el.parentNode.insertBefore(g,el); g.appendChild(el);
+  });
+  [['boom1',150,276],['boom2',300,272]].forEach(function(c){
+    var el=document.getElementById(c[0]); if(!el)return;
+    var g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('transform','translate('+c[1]+','+c[2]+')');
+    el.parentNode.insertBefore(g,el); g.appendChild(el);
+  });
+  wire();
+  var s=loadSave();
+  if(s){
+    S=s; S.phase='menu'; if(!S.timer||S.timer<=0)S.timer=THREATS[S.threat]?THREATS[S.threat].prep:40;
+    $('#btnPlay').textContent='لعبة جديدة';
+    var cb=document.createElement('button'); cb.className='btn alt'; cb.id='btnCont'; cb.textContent='استمرار اللعبة';
+    $('#btnPlay').insertAdjacentElement('afterend',cb);
+    cb.onclick=function(){ $('#ovStart').classList.remove('show'); continueGame(); };
+    drawScene(); refreshPrep();
+  } else {
+    S=freshState(); S.wave=1; S.threat='raid'; S.timer=THREATS.raid.prep; S.phase='menu';
+    drawScene(); refreshPrep();
+  }
+  setInterval(tick,100);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot); else boot();
+</script>
+</body>
+</html>
